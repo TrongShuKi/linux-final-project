@@ -116,7 +116,11 @@ if ! (cd /tmp && sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE dat
     (cd /tmp && sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"${DB_NAME}\" OWNER \"${DB_USER}\";")
     log "Đã tạo database ${DB_NAME} (owner=${DB_USER})."
 else
-    (cd /tmp && sudo -u postgres psql -v ON_ERROR_STOP=1 -c "ALTER DATABASE \"${DB_NAME}\" OWNER TO \"${DB_USER}\";" >/dev/null 2>&1 || true)
+    (
+        if cd /tmp; then
+            sudo -u postgres psql -v ON_ERROR_STOP=1 -c "ALTER DATABASE \"${DB_NAME}\" OWNER TO \"${DB_USER}\";" >/dev/null 2>&1 || true
+        fi
+    )
     log "Database ${DB_NAME} đã tồn tại, đã xác nhận owner=${DB_USER}."
 fi
 
