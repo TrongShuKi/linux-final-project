@@ -13,6 +13,10 @@ def get_conn():
         password=os.environ.get("DB_PASSWORD"),
     )
 
+@app.get("/")
+def index():
+    return jsonify(app="labapp", status="ok", endpoints=["/", "/health", "/items"])
+
 @app.get("/health")
 def health():
     return jsonify(status="ok")
