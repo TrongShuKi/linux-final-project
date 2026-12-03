@@ -1,8 +1,8 @@
 # Sổ Tay Khắc Phục Sự Cố & Vận Hành Sao Lưu (Disaster Recovery Runbook)
 
-> **Dự án:** Hệ thống dịch vụ Web & CSDL `appdb` / `labapp` trên hạ tầng Linux GCP  
+> **Dự án:** Hệ thống dịch vụ Web & CSDL `appdb` trên hạ tầng Linux GCP  
 > **Phụ trách:** Thành viên TV4 (Bảo) — Phụ trách CSDL, Chiến lược Sao lưu/Khôi phục & Tự động hóa  
-> **Cập nhật:** 2026-11-24 (Phiên bản v5.1 — Triệt tiêu RCE SSH & Hỗ trợ CSDL TV3)  
+> **Cập nhật:** 2026-12-03 (Phiên bản v6.0 — Hardening Cuối Kỳ, Dọn Tài Nguyên Thừa & Nghiệm Thu)  
 > **Tài liệu tham chiếu:** Mục 7 Báo cáo Đồ án Linux HCMUS
 
 ---
@@ -14,7 +14,7 @@ Mô hình triển khai tuân thủ nguyên tắc sao lưu tiêu chuẩn công ng
 ```
 [ Tier 1: Live Data ]
 lab-web (10.10.0.10)
-├── PostgreSQL DB live (localhost:5432, appdb / labapp)
+├── PostgreSQL DB live (localhost:5432, appdb)
 └── /srv/data (Web content & static assets)
         │
         ▼ (backup.sh hàng ngày lúc 02:00 hoặc thủ công)
@@ -46,8 +46,8 @@ Mọi thành phần trong chuỗi sao lưu được phân quyền chặt chẽ:
 
 | Thực thể | Quyền hạn áp dụng | Lý do & Cơ chế bảo mật |
 |---|---|---|
-| PostgreSQL Role `appuser` (TV3) | Chỉ cấp `CONNECT` trên DB `appdb`, `USAGE/CREATE` trên schema `public` | Thu hồi toàn bộ quyền superuser; ngăn chặn đọc/ghi chéo các database khác (`labapp`, `postgres`) |
-| PostgreSQL Role `labapp_user` | Chỉ cấp `CONNECT` trên DB `labapp`, `USAGE/CREATE` trên schema `public` | Cách ly hoàn toàn giữa 2 database trên cùng cụm |
+| PostgreSQL Role `appuser` (TV3) | Chỉ cấp `CONNECT` trên DB `appdb`, `USAGE/CREATE` trên schema `public` | Thu hồi toàn bộ quyền superuser; chỉ truy cập duy nhất DB `appdb` |
+| DB thừa `labapp` & Role `labapp_user` | **Đã dọn sạch (`DROP DATABASE` / `DROP ROLE`)** ngày 2026-12-03 | Loại bỏ hoàn toàn tài nguyên thử nghiệm cũ trên VM1; hệ thống chỉ vận hành duy nhất `appdb` / `appuser` |
 | File cấu hình `/etc/labapp/db.env` | Owner `root:root`, quyền `chmod 600` | Ngăn chặn web app hoặc user không đặc quyền đọc trộm mật khẩu DB; chống leo thang đặc quyền (Privilege Escalation) |
 | Thư mục `/var/backups/labapp` | Owner `root:root`, quyền `chmod 700` | Ngăn chặn các tiến trình/user khác đọc trộm dữ liệu dump |
 | User `backup` trên `lab-bkp` | Không cấp quyền `sudo`, shell `/bin/bash` gắn forced-command | Chỉ dùng làm tài khoản nhận và dọn dẹp dữ liệu theo whitelist |
@@ -136,7 +136,7 @@ curl -i http://127.0.0.1:8000/items
 ```bash
 # Bước 1: Khởi tạo/cấu hình CSDL appdb và role appuser bằng setup_db.sh
 APP_DB_PASSWORD=$(sudo grep -E '^DB_PASSWORD=' /opt/app/.env | cut -d'=' -f2-)
-sudo /usr/local/bin/setup_db.sh -d appdb -u appuser -p "${APP_DB_PASSWORD}" -e /etc/labapp/db.env -o appuser:appuser
+sudo /usr/local/bin/setup_db.sh -d appdb -u appuser -p "${APP_DB_PASSWORD}" -e /etc/labapp/db.env -o root:root
 
 # Bước 2: Chạy restore.sh ở chế độ tự động kéo dữ liệu từ xa (Remote Pull)
 # Khi không truyền cờ -f và local không có archive, script tự động pull bản mới nhất từ 10.10.0.20
@@ -172,9 +172,14 @@ Toàn bộ các bằng chứng dưới đây đã được kiểm chứng và đ
   - Database `appdb` chứa 4 bản ghi phục vụ TV3.
   - Database `labapp` cũ chứa 3 bản ghi lịch sử, hoàn toàn không bị ảnh hưởng hay ghi đè khi restore `appdb`.
 - [x] **E8 — An toàn Mạng & Đặc quyền tối thiểu:**
-  - Cổng PostgreSQL 5432 chỉ lắng nghe duy nhất trên `127.0.0.1`.
+  - Cổng PostgreSQL 5432 chỉ lắng nghe duy nhất trên `127.0.0.1` (`listen_addresses = 'localhost'`, `ssl = on`, `pg_hba.conf` chỉ cho phép `peer` local và `scram-sha-256` loopback; đã trích xuất nộp tại `db-backup/config/`).
   - File `/etc/labapp/db.env` phân quyền `chmod 600 root:root` (bảo vệ tuyệt đối secret và ngăn ngừa Privilege Escalation).
-  - Quyền các script quản trị trong `/usr/local/bin/` phân quyền `chmod 750 root:root`.
+  - Quyền các script quản trị trong `/usr/local/bin/` phân quyền `chmod 750`/`755` `root:root`.
+- [x] **E9 — Nghiệm thu Hardening Cuối Kỳ (2026-12-03):**
+  - **Systemd Timer thực tế:** `labapp-backup.timer` tự động kích hoạt `labapp-backup.service` lúc `2026-12-03 02:00:01`, tạo `/var/backups/labapp/backup_20261203_020002.tar.gz`, rsync sang `10.10.0.20:/srv/backup` và dọn bản quá hạn thành công lúc `02:00:05`.
+  - **Chất lượng mã nguồn:** Toàn bộ script trong `db-backup/scripts/*.sh` và `db-backup/tests/*.sh` đạt `shellcheck -x` **0 lỗi, 0 cảnh báo** (`EXIT=0`).
+  - **Phân quyền thư mục nộp bài:** Khắc phục triệt để quyền `0777` trên `/home/bao/db-backup` ở cả 2 VM (`lab-web` và `lab-bkp`) về chuẩn `0755` cho thư mục/script và `0644` cho file thường.
+  - **Làm sạch tài nguyên:** Đã xóa DB thừa `labapp` và role `labapp_user` trên VM1 (giữ nguyên `appdb` / `appuser`, API `http://127.0.0.1:8000/items` HTTP 200 OK) và xóa file test thừa `/srv/backup/test_sync_1795499273.txt` trên VM2.
 
 ---
 

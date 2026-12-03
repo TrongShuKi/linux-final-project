@@ -3,7 +3,7 @@
 Thư mục này chứa file cấu hình systemd service và timer cho tác vụ tự động sao lưu định kỳ của `labapp` vào lúc **02:00 sáng hàng ngày**.
 
 ## 1. Thành phần
-- `labapp-backup.service`: Unit service dạng `oneshot` kích hoạt script `/opt/labapp/db-backup/scripts/backup.sh`, áp dụng sandbox hardening (`ProtectSystem=strict`, `NoNewPrivileges=yes`, `PrivateTmp=yes`, `ReadWritePaths=...`).
+- `labapp-backup.service`: Unit service dạng `oneshot` kích hoạt script `/usr/local/bin/backup.sh`, áp dụng sandbox hardening (`ProtectSystem=strict`, `NoNewPrivileges=yes`, `PrivateTmp=yes`, `ReadWritePaths=...`).
 - `labapp-backup.timer`: Timer chạy định kỳ lúc `02:00:00`, có `Persistent=true` đảm bảo nếu máy tắt vào lúc 02:00 thì backup sẽ chạy bù ngay sau khi khởi động lại.
 
 ## 2. Quy trình Cài đặt & Kích hoạt (5 lệnh chuẩn)

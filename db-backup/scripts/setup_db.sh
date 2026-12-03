@@ -95,19 +95,21 @@ fi
 
 # ---- 1. Tạo hoặc cập nhật role ứng dụng (idempotent) ----
 TMP_SQL="$(mktemp)"
+ESCAPED_DB_PASSWORD="${DB_PASSWORD//\'/\'\'}"
 cat > "${TMP_SQL}" <<SQL
 DO \$\$
 BEGIN
     IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '${DB_USER}') THEN
-        CREATE ROLE "${DB_USER}" WITH LOGIN PASSWORD '${DB_PASSWORD}';
+        CREATE ROLE "${DB_USER}" WITH LOGIN PASSWORD '${ESCAPED_DB_PASSWORD}';
     ELSE
-        ALTER ROLE "${DB_USER}" WITH LOGIN PASSWORD '${DB_PASSWORD}';
+        ALTER ROLE "${DB_USER}" WITH LOGIN PASSWORD '${ESCAPED_DB_PASSWORD}';
     END IF;
 END
 \$\$;
 SQL
 
-chmod 644 "${TMP_SQL}"
+chown postgres:postgres "${TMP_SQL}"
+chmod 600 "${TMP_SQL}"
 (cd /tmp && sudo -u postgres psql -v ON_ERROR_STOP=1 -f "${TMP_SQL}" >/dev/null)
 log "Đã đảm bảo role ${DB_USER} tồn tại và mật khẩu đã được cập nhật."
 
