@@ -1,25 +1,25 @@
 # Đồ án Thực hành: Hệ điều hành Linux & Ứng dụng
 
-> **Môn học:** Hệ điều hành Linux & Ứng dụng (HCMUS — Khoa CNTT)  
+> **Môn học:** Hệ điều hành Linux & Ứng dụng (HCMUS — Khoa CNTT)
 > **Giảng viên hướng dẫn:** ThS. Lê Hà Minh · ThS. Phan Quốc Kỳ
 
 ---
 
 ## 1. Hướng đồ án & Tổng quan hệ thống
 
-Nhóm xây dựng hệ thống quản lý danh mục chạy trên **2 máy ảo Ubuntu Server 22.04 LTS** theo kiến trúc phân tách máy dịch vụ và máy sao lưu:
+Nhóm xây dựng hệ thống API quản lý danh mục chạy trên **2 máy ảo Ubuntu Server 22.04 LTS** theo kiến trúc phân tách máy dịch vụ và máy sao lưu:
 
 ```text
 Trình duyệt / curl (HTTPS 443, HTTP 80 -> 301)
-   └─▶ Nginx Reverse Proxy (TLS tự ký, 2 vhost)
+   └─▶ Nginx Reverse Proxy (TLS tự ký, 2 virtual host)
          ├─ app.lab.local    ─▶ Flask App (127.0.0.1:8000, systemd) ─▶ PostgreSQL (127.0.0.1:5432, appdb)
          └─ status.lab.local ─▶ Trang trạng thái tĩnh (/var/www/status.lab.local)
 ```
 
-- **Hạ tầng triển khai:** **Google Cloud Platform (GCP)** (được giảng viên chấp thuận thay cho VirtualBox/VMware cục bộ). Khác biệt chính so với máy ảo cục bộ là mạng nội bộ chạy trên **VPC tùy chỉnh `lab-net`** (`10.10.0.0/24`), cấp IP public tĩnh cho từng VM và áp dụng **hai lớp tường lửa độc lập** (VPC Firewall ở tầng đám mây + UFW ở tầng hệ điều hành).
-- **Bảo mật:** Tắt root SSH, chỉ xác thực bằng khóa ED25519, giới hạn `AllowUsers`, tắt `X11Forwarding`, chạy song song hai cổng SSH (`22` hằng ngày, `2222` dự phòng), `fail2ban` bảo vệ `22,2222` trên cả 2 VM, `auditd` giám sát `/etc/passwd` và `/etc/shadow`, kiểm tra định kỳ bằng Lynis (đạt **71/100**, **0 cảnh báo**).
-- **Sao lưu & khôi phục:** Tự động dump CSDL `appdb` + nén thư mục `/srv/data` hằng ngày lúc `02:00` qua `systemd timer`, đồng bộ `rsync` qua SSH (forced-command restriction) sang `lab-bkp:/srv/backup`, lưu giữ 7 ngày.
-- **Tự động hóa:** Bộ công cụ Bash (`/opt/ops-toolkit/`) gồm menu CLI tương tác, deploy có rollback tự động, health-check theo ngưỡng kèm cảnh báo Telegram/msmtp, và xoay vòng nén log.
+- **Hạ tầng triển khai:** **Google Cloud Platform (GCP)** (được giảng viên chấp thuận thay cho VirtualBox/VMware cục bộ). Khác biệt chính so với máy ảo cục bộ là mạng nội bộ chạy trên **VPC tùy chỉnh `lab-net`** (`10.10.0.0/24`), cấp IP public tĩnh cho từng VM và áp dụng **hai lớp tường lửa độc lập** (VPC Firewall ở tầng đám mây và UFW ở tầng hệ điều hành).
+- **Gia cố bảo mật:** Tắt đăng nhập `root` qua SSH, chỉ xác thực bằng khóa ED25519, giới hạn `AllowUsers`, tắt `X11Forwarding`, chạy song song hai cổng SSH (`22` hằng ngày, `2222` dự phòng), `fail2ban` bảo vệ `22,2222` trên cả 2 VM, `auditd` giám sát `/etc/passwd` và `/etc/shadow`, kiểm tra định kỳ bằng Lynis (đạt **71/100**, **0 cảnh báo**).
+- **Sao lưu & khôi phục:** Tự động dump CSDL `appdb` kết hợp nén thư mục `/srv/data` hằng ngày lúc `02:00` qua `systemd timer`, đồng bộ `rsync` qua SSH (giới hạn bằng forced-command wrapper) sang `lab-bkp:/srv/backup`, tự động xóa bản sao lưu quá 7 ngày.
+- **Tự động hóa:** Bộ công cụ Bash (`/opt/ops-toolkit/`) gồm menu CLI tương tác, deploy tự động rollback khi lỗi, health-check theo ngưỡng kèm cảnh báo Telegram/msmtp, và xoay vòng nén log.
 
 ---
 
@@ -44,26 +44,28 @@ Trình duyệt / curl (HTTPS 443, HTTP 80 -> 301)
                      VPC lab-net (10.10.0.0/24)
 ```
 
-| Thông số | `lab-web` (VM1 — Dịch vụ) | `lab-bkp` (VM2 — Sao lưu) |
-|---|---|---|
-| Cấu hình | `e2-small` (2 vCPU chia sẻ, 2 GB RAM, 1 GB swap) | `e2-small` (2 vCPU chia sẻ, 2 GB RAM, 1 GB swap) |
-| Hệ điều hành | Ubuntu 22.04.5 LTS (`asia-southeast1-b`) | Ubuntu 22.04.5 LTS (`asia-southeast1-b`) |
-| Ổ đĩa | Boot 10 GB + Data 10 GB (`/srv/data`, UUID + `nofail`) | Boot 10 GB + Data 10 GB (`/srv/backup`, UUID + `nofail`) |
-| IP nội bộ / Public | `10.10.0.10` / `34.126.146.150` (tĩnh) | `10.10.0.20` / `34.87.119.173` (tĩnh) |
-| Cổng mở ngoài (UFW + VPC) | `22/tcp`, `2222/tcp`, `80/tcp`, `443/tcp` | `22/tcp`, `2222/tcp` |
-| Cổng chỉ nghe `127.0.0.1` | `8000/tcp` (Flask), `5432/tcp` (PostgreSQL) | Không mở dịch vụ ứng dụng |
+
+| Thông số                   | `lab-web` (VM1 — Dịch vụ)                           | `lab-bkp` (VM2 — Sao lưu)                              |
+| ------------------------------ | -------------------------------------------------------- | ---------------------------------------------------------- |
+| Cấu hình                   | `e2-small` (2 vCPU chia sẻ, 2 GB RAM, 1 GB swap)      | `e2-small` (2 vCPU chia sẻ, 2 GB RAM, 1 GB swap)        |
+| Hệ điều hành             | Ubuntu 22.04.5 LTS (`asia-southeast1-b`)               | Ubuntu 22.04.5 LTS (`asia-southeast1-b`)                 |
+| Ổ đĩa                     | Boot 10 GB + Data 10 GB (`/srv/data`, UUID + `nofail`) | Boot 10 GB + Data 10 GB (`/srv/backup`, UUID + `nofail`) |
+| IP nội bộ / Public         | `10.10.0.10` / `34.126.146.150` (tĩnh)                | `10.10.0.20` / `34.87.119.173` (tĩnh)                   |
+| Cổng mở ngoài (VPC + UFW) | `22/tcp`, `2222/tcp`, `80/tcp`, `443/tcp`              | `22/tcp`, `2222/tcp`                                     |
+| Cổng chỉ nghe `127.0.0.1`  | `8000/tcp` (Flask), `5432/tcp` (PostgreSQL)            | Không mở dịch vụ ứng dụng                          |
 
 ---
 
 ## 3. Phân công thành viên
 
-| Thành viên | MSSV | Vai trò | Phần đảm nhận | Thư mục |
-|---|---|---|---|---|
-| **Nguyễn Minh Trọng** | `24120233` | TV1 — Hạ tầng & Mạng | VPC, 2 VM, ổ dữ liệu `fstab`, tài khoản `labadmin`, UFW, SSH hardening, `auditd`, Lynis | [`infra/`](infra/) |
-| **Bùi Trọng An** | `24120252` | TV2 — Reverse Proxy & Web Security | Nginx reverse proxy, 2 vhost, TLS tự ký (OpenSSL), redirect 80→443, `fail2ban` | [`proxy/`](proxy/) |
-| **Nguyễn Tiến Đạt** | `24120283` | TV3 — Ứng dụng & Systemd | Flask REST API (`GET /`, `/health`, `/items`, `POST /items`), `app.service`, `EnvironmentFile` | [`app/`](app/) |
-| **Nguyễn Quốc Bảo** | `24120265` | TV4 — CSDL & Sao lưu/Khôi phục | PostgreSQL least-privilege (`appdb`), `backup.sh`, `restore.sh`, forced-command SSH, `systemd timer` | [`db-backup/`](db-backup/) |
-| **Lâm Đông Hải** | `24120301` | TV5 — Tự động hóa & Giám sát | Menu CLI, `deploy.sh` (auto-rollback), `health-check.sh` + Telegram/msmtp, `log-rotate.sh` | [`tools/`](tools/) |
+
+| Thành viên            | MSSV       | Vai trò                      | Phần đảm nhận                                                                                             | Thư mục                  |
+| ------------------------- | ------------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| **Nguyễn Minh Trọng** | `24120233` | Hạ tầng & Mạng             | VPC, 2 VM, ổ dữ liệu `fstab`, tài khoản `labadmin`, UFW, SSH hardening, `auditd`, Lynis                  | [`infra/`](infra/)         |
+| **Bùi Trọng An**      | `24120252` | Reverse Proxy & Bảo mật Web | Nginx reverse proxy, 2 virtual host, TLS tự ký (OpenSSL), redirect 80→443, `fail2ban`                      | [`proxy/`](proxy/)         |
+| **Nguyễn Tiến Đạt** | `24120283` | Ứng dụng & Systemd          | Flask REST API (`GET /`, `/health`, `/items`, `POST /items`), `app.service`, `EnvironmentFile`                | [`app/`](app/)             |
+| **Nguyễn Quốc Bảo**  | `24120265` | CSDL & Sao lưu/Khôi phục   | PostgreSQL đặc quyền tối thiểu (`appdb`), `backup.sh`, `restore.sh`, forced-command SSH, `systemd timer` | [`db-backup/`](db-backup/) |
+| **Lâm Đông Hải**    | `24120301` | Tự động hóa & Giám sát  | Menu CLI, `deploy.sh` (auto-rollback), `health-check.sh` + Telegram/msmtp, `log-rotate.sh`                    | [`tools/`](tools/)         |
 
 ---
 
@@ -72,33 +74,30 @@ Trình duyệt / curl (HTTPS 443, HTTP 80 -> 301)
 ```text
 linux-final-project/
 ├── README.md                  # Tài liệu tổng quan và hướng dẫn tái tạo hệ thống
-├── TV1_MASTER.md              # Tài liệu sống kế hoạch, thông số và nhật ký TV1
 ├── .shellcheckrc              # Cấu hình shellcheck (external-sources, source-path)
 ├── .gitignore                 # Loại trừ bí mật (.env, key, env.sh, *.pem)
-├── infra/                     # TV1: script GCP, script cấu hình VM, file /etc mẫu & bằng chứng
+├── infra/                     # Hạ tầng GCP, script cấu hình VM và file /etc mẫu
 │   ├── gcp/                   # 01-network.sh, 02-vms.sh, 03-static-ip.sh, snapshot.sh, 99-teardown.sh
 │   ├── lib/                   # common.sh, gcp.sh
-│   ├── vm/scripts/            # bootstrap.sh, mount-data.sh, add_user.sh, ufw-setup.sh, harden-ssh.sh, install-auditd.sh
-│   ├── vm/etc/                # 99-hardening.conf, lab.rules, 90-labadmin, lab-history.sh
-│   └── evidence/              # Log & cấu hình thật xuất từ 2 VM (2026-12-01..2026-12-03)
-├── proxy/                     # TV2: cấu hình vhost Nginx, TLS & fail2ban
+│   └── vm/                    # scripts/ (bootstrap, mount-data, add_user, ufw, ssh, auditd) & etc/
+├── proxy/                     # Cấu hình Nginx reverse proxy, 2 vhost, TLS tự ký & fail2ban
 │   ├── app.lab.local          # Reverse proxy 80->443 -> 127.0.0.1:8000
 │   ├── status.lab.local       # Virtual host tĩnh (/var/www/status.lab.local)
 │   ├── index.html             # Nội dung trang tĩnh status.lab.local
 │   ├── hardening.conf         # server_tokens off, X-Content-Type-Options, X-Frame-Options
 │   ├── openssl-cert.txt       # Lệnh OpenSSL sinh chứng chỉ tự ký kèm SAN
 │   └── sshd.local             # Jail fail2ban bảo vệ cổng 22,2222
-├── app/                       # TV3: ứng dụng Flask + systemd unit
+├── app/                       # Ứng dụng Flask và unit systemd
 │   ├── app.py                 # API đọc/ghi PostgreSQL
 │   ├── requirements.txt       # Danh sách thư viện Python (Flask, psycopg2-binary)
 │   └── app.service            # Unit systemd (User=appuser, Restart=on-failure, EnvironmentFile)
-├── db-backup/                 # TV4: PostgreSQL, sao lưu/khôi phục & disaster recovery
+├── db-backup/                 # PostgreSQL, sao lưu/khôi phục & disaster recovery
 │   ├── config/                # postgresql.conf, pg_hba.conf (chỉ nghe localhost)
 │   ├── scripts/               # setup_db.sh, backup.sh, restore.sh, backup-ssh-restriction.sh
 │   ├── systemd/               # labapp-backup.service, labapp-backup.timer (02:00 hằng ngày)
 │   ├── docs/                  # RUNBOOK_DISASTER_RECOVERY.md
 │   └── tests/                 # test_backup.sh, test_restore.sh, test_ssh_restriction.sh, test_final_hardening.sh
-└── tools/                     # TV5: bộ công cụ vận hành Bash
+└── tools/                     # Bộ công cụ vận hành Bash
     ├── ops-menu.sh            # Menu CLI tương tác điều phối 5 tác vụ
     ├── deploy.sh              # Deploy + auto-rollback, tích hợp backup/restore
     ├── health-check.sh        # Giám sát CPU/RAM/Disk/Port/Service + cảnh báo Telegram/msmtp
@@ -108,9 +107,9 @@ linux-final-project/
 
 ---
 
-## 5. Hướng dẫn tái tạo hệ thống (từng bước)
+## 5. Hướng dẫn tái tạo hệ thống
 
-### Bước 1 — Dựng hạ tầng GCP & Gia cố OS (TV1)
+### Bước 1 — Dựng hạ tầng GCP & Gia cố OS
 
 1. **Trên Cloud Shell** (tài khoản có quyền GCP):
    ```bash
@@ -130,19 +129,21 @@ linux-final-project/
    sudo ./harden-ssh.sh -u "trong an dat bao hai"           # trên lab-bkp thêm backup@10.10.0.10
    sudo ./install-auditd.sh
    ```
-   *(Chi tiết đầy đủ xem thêm tại [infra/README.md](infra/README.md).)*
 
-### Bước 2 — Cài đặt PostgreSQL & Hệ thống Backup/Restore (TV4)
+   *(Chi tiết thêm xem tại [infra/README.md](infra/README.md).)*
 
-1. **Trên `lab-web`**: cài PostgreSQL (`listen_addresses = 'localhost'`, `pg_hba.conf` chỉ cho phép local), chạy khởi tạo DB/role đặc quyền tối thiểu cho cả ứng dụng và backup:
+### Bước 2 — Cài đặt PostgreSQL & Hệ thống Backup/Restore
+
+1. **Trên `lab-web`**: cấu hình PostgreSQL chỉ nghe localhost (`listen_addresses = 'localhost'`, `pg_hba.conf` dùng `peer`/`scram-sha-256` cục bộ), khởi tạo CSDL `appdb` và role đặc quyền tối thiểu `appuser`:
    ```bash
    sudo cp db-backup/scripts/{setup_db.sh,backup.sh,restore.sh} /usr/local/bin/
    sudo chmod 755 /usr/local/bin/setup_db.sh
    sudo chmod 750 /usr/local/bin/{backup.sh,restore.sh}
    sudo /usr/local/bin/setup_db.sh -d appdb -u appuser -e /etc/labapp/db.env -o root:root
    ```
-   Tạo cặp khóa SSH riêng cho backup tại `/etc/labapp/.ssh/id_ed25519` (`chmod 600`) để `lab-web` gửi bản nén sang `lab-bkp`.
-2. **Trên `lab-bkp`**: tạo user `backup`, cài wrapper chặn shell tương tác và giới hạn đúng `rsync`/lệnh liệt kê/dọn bản cũ:
+
+   Tạo cặp khóa SSH riêng cho backup tại `/etc/labapp/.ssh/id_ed25519` (`chmod 600`) để `lab-web` đồng bộ sang `lab-bkp`.
+2. **Trên `lab-bkp`**: tạo user `backup`, cài wrapper chặn shell tương tác và chỉ cho phép `rsync`/liệt kê/xóa bản sao lưu cũ:
    ```bash
    sudo cp db-backup/scripts/backup-ssh-restriction.sh /usr/local/bin/
    sudo chmod 755 /usr/local/bin/backup-ssh-restriction.sh
@@ -156,7 +157,7 @@ linux-final-project/
    sudo systemctl enable --now labapp-backup.timer
    ```
 
-### Bước 3 — Triển khai ứng dụng Flask & Systemd (TV3)
+### Bước 3 — Triển khai ứng dụng Flask & Systemd
 
 Trên `lab-web`:
 
@@ -177,7 +178,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now app.service
 ```
 
-### Bước 4 — Cấu hình Nginx Reverse Proxy, TLS tự ký & Fail2ban (TV2)
+### Bước 4 — Cấu hình Nginx Reverse Proxy, TLS tự ký & Fail2ban
 
 1. **Sinh chứng chỉ TLS tự ký (OpenSSL kèm SAN)** trên `lab-web` (theo [proxy/openssl-cert.txt](proxy/openssl-cert.txt)):
    ```bash
@@ -204,7 +205,7 @@ sudo systemctl enable --now app.service
    sudo systemctl enable --now fail2ban
    ```
 
-### Bước 5 — Cài đặt bộ công cụ vận hành Bash & Cron (TV5)
+### Bước 5 — Cài đặt bộ công cụ vận hành Bash & Cron
 
 Trên `lab-web`:
 
@@ -221,33 +222,22 @@ sudo chmod 644 /etc/cron.d/ops-toolkit
 
 ---
 
-## 6. Kiểm chứng nhanh sau triển khai
+## 6. Kiểm chứng nhanh & ShellCheck
 
 ```bash
-# 1. Kiểm tra đầu-cuối HTTP -> HTTPS (301) và 2 vhost -> Flask -> PostgreSQL
+# Kiểm tra đầu-cuối HTTP -> HTTPS (301) và 2 vhost -> Flask -> PostgreSQL
 curl -I -H "Host: app.lab.local" http://127.0.0.1/
 curl -sk -H "Host: app.lab.local" https://127.0.0.1/items
 curl -sk -H "Host: status.lab.local" https://127.0.0.1/
 
-# 2. Kiểm tra cổng lắng nghe (8000 và 5432 chỉ nghe 127.0.0.1) & tường lửa
+# Kiểm tra cổng lắng nghe (8000 và 5432 chỉ nghe 127.0.0.1), tường lửa & dịch vụ
 sudo ss -tulpn
 sudo ufw status verbose
-
-# 3. Kiểm tra dịch vụ, fail2ban, auditd và health-check
 systemctl is-active nginx fail2ban app.service postgresql auditd labapp-backup.timer
 sudo fail2ban-client status sshd
 sudo ausearch -if /var/log/audit/audit.log -ts recent -k shadow_access -i | tail -n 15
 sudo /opt/ops-toolkit/health-check.sh
-```
 
----
-
-## 7. Kiểm tra ShellCheck & Đóng gói nộp bài
-
-Chạy kiểm tra toàn bộ **26 script Bash** (`infra/`, `db-backup/`, `tools/`) với cấu hình [`.shellcheckrc`](.shellcheckrc):
-
-```bash
+# Kiểm tra ShellCheck toàn bộ script Bash
 shellcheck -x $(git ls-files '*.sh')
 ```
-
-> **Lưu ý khi đóng gói `24120233_24120252_24120265_24120283_24120301.tar.gz`:** Gói nộp cần chứa báo cáo **PDF**, toàn bộ **Bash scripts** (giữ shebang và comment), các **file cấu hình thật** (Nginx, systemd, PostgreSQL, UFW, SSH, fail2ban, auditd) và file `README.md` này.
