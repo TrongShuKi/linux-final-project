@@ -1,0 +1,34 @@
+lab-web
+2026-12-01T23:16:57+07:00
+2026-11-20 03:11:50
+Timezone=Asia/Ho_Chi_Minh
+/srv/data /dev/sdb
+NAME      TYPE  SIZE  USED PRIO
+/swapfile file 1024M 34.1M   -2
+labadmin:x:1003:trong,bao,an,dat,hai
+/etc/sudoers.d/90-labadmin: parsed OK
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), disabled (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    Anywhere                   # SSH-22
+2222/tcp                   ALLOW IN    Anywhere                   # SSH-2222
+80/tcp                     ALLOW IN    Anywhere                   # HTTP
+443/tcp                    ALLOW IN    Anywhere                   # HTTPS
+22/tcp (v6)                ALLOW IN    Anywhere (v6)              # SSH-22
+2222/tcp (v6)              ALLOW IN    Anywhere (v6)              # SSH-2222
+80/tcp (v6)                ALLOW IN    Anywhere (v6)              # HTTP
+443/tcp (v6)               ALLOW IN    Anywhere (v6)              # HTTPS
+
+port 22
+logingracetime 120
+maxauthtries 6
+permitrootlogin without-password
+pubkeyauthentication yes
+passwordauthentication no
+kbdinteractiveauthentication no
+0.0.0.0:22
+[::]:22

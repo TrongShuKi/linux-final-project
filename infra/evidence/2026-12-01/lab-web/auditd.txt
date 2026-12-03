@@ -1,0 +1,10 @@
+lab-web
+2026-12-01T23:15:35+07:00
+enabled
+active
+-w /etc/passwd -p rwa -k passwd_access
+-w /etc/shadow -p rwa -k shadow_access
+type=PATH msg=audit(12/01/26 23:15:32.990:881) : item=0 name=/etc/shadow inode=76116 dev=08:01 mode=file,640 ouid=root ogid=shadow rdev=00:00 nametype=NORMAL cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0 
+type=SYSCALL msg=audit(12/01/26 23:15:32.990:881) : arch=x86_64 syscall=openat success=yes exit=3 a0=AT_FDCWD a1=0x7fff5e62de94 a2=O_RDONLY a3=0x0 items=1 ppid=186241 pid=186242 auid=trong uid=root gid=root euid=root suid=root fsuid=root egid=root sgid=root fsgid=root tty=(none) ses=2174 comm=dd exe=/usr/bin/dd subj=unconfined key=shadow_access 
+type=PATH msg=audit(12/01/26 23:15:33.008:899) : item=0 name=/etc/passwd inode=76109 dev=08:01 mode=file,644 ouid=root ogid=root rdev=00:00 nametype=NORMAL cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0 
+type=SYSCALL msg=audit(12/01/26 23:15:33.008:899) : arch=x86_64 syscall=openat success=yes exit=3 a0=AT_FDCWD a1=0x7ffee84f7e94 a2=O_RDONLY a3=0x0 items=1 ppid=186243 pid=186244 auid=trong uid=root gid=root euid=root suid=root fsuid=root egid=root sgid=root fsgid=root tty=(none) ses=2174 comm=dd exe=/usr/bin/dd subj=unconfined key=passwd_access 

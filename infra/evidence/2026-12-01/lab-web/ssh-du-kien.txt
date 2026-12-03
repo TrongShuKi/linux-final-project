@@ -1,0 +1,14 @@
+2026-12-01T23:17:41+07:00
+Simulation only; live sshd unchanged
+port 22
+port 2222
+logingracetime 30
+maxauthtries 3
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+allowusers trong
+allowusers an
+allowusers dat
+allowusers bao
+allowusers hai

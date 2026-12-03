@@ -38,8 +38,11 @@ require_root
 user_re='^[a-z][a-z0-9_-]{1,30}$'
 read -r -a user_list <<<"$users"
 for u in "${user_list[@]}"; do
-  [[ "$u" =~ $user_re ]] || die "username không hợp lệ: $u"
-  id "$u" >/dev/null 2>&1 || die "user $u chưa tồn tại (chạy add_user.sh trước)"
+  # Cho phép tài khoản sao lưu từ đúng IP nội bộ của lab-web.
+  account="$u"
+  if [[ "$u" == "backup@10.10.0.10" ]]; then account=backup; fi
+  [[ "$account" =~ $user_re ]] || die "username không hợp lệ: $u"
+  id "$account" >/dev/null 2>&1 || die "user $u chưa tồn tại (chạy add_user.sh trước)"
 done
 
 caller="${SUDO_USER:-}"

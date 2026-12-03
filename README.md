@@ -4,7 +4,7 @@
 
 ## 1. Hướng đồ án đã chọn
 
-TODO: mô tả ngắn hệ thống (reverse proxy → app → CSDL, sao lưu sang VM2, bộ công cụ Bash).
+Nginx trên lab-web chuyển yêu cầu tới ứng dụng Flask dùng PostgreSQL. lab-bkp nhận bản sao lưu qua mạng nội bộ. TV5 phụ trách menu Bash vận hành hệ thống.
 
 - Trình ảo hóa/hạ tầng: **Google Cloud Platform (GCP)**, thầy Minh đã đồng ý cho dùng thay VirtualBox/VMware.
 - Hệ điều hành: Ubuntu 22.04 LTS Server, 2 VM.
@@ -33,11 +33,11 @@ TODO: mô tả ngắn hệ thống (reverse proxy → app → CSDL, sao lưu san
 | TV2 | An | Nginx reverse proxy, vhost, TLS tự ký, fail2ban | `proxy/` |
 | TV3 | Đạt | Ứng dụng + systemd | `app/` |
 | TV4 | Bảo | CSDL, sao lưu/khôi phục | `db-backup/` |
-| TV5 | TODO | Bộ công cụ Bash, health-check, cảnh báo | `tools/` |
+| TV5 | Tài khoản `hai` | Bộ công cụ Bash, health-check, cảnh báo | `tools/` |
 
 ## 4. Cách tái tạo hệ thống
 
-TODO (hoàn thiện cuối cùng). Phần hạ tầng: xem `infra/README.md`.
+Xem [hướng dẫn dựng hạ tầng](infra/README.md) và [checklist TV1](TV1_MASTER.md). Hướng dẫn triển khai liên thông các phần còn chờ nhóm hoàn thiện.
 
 ## 5. Kiểm tra shellcheck toàn bộ script
 

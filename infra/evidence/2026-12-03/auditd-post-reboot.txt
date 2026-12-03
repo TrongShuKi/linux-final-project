@@ -1,0 +1,30 @@
+# Auditd Post-Reboot Evidence (2026-12-03)
+Host: lab-web (34.126.146.150)
+
+=== sudo auditctl -l ===
+-w /etc/passwd -p rwa -k passwd_access
+-w /etc/shadow -p rwa -k shadow_access
+
+=== sudo auditctl -s ===
+enabled 1
+failure 1
+pid 429
+rate_limit 0
+backlog_limit 8192
+lost 0
+backlog 0
+backlog_wait_time 60000
+backlog_wait_time_actual 0
+loginuid_immutable 0 unlocked
+
+=== Trigger Command ===
+sudo dd if=/etc/shadow of=/dev/null bs=1 count=1 status=none
+
+=== sudo ausearch -if /var/log/audit/audit.log -ts recent -k shadow_access -c dd -i ===
+(Note: `sudo ausearch -ts recent -k shadow_access -c dd -i` without `-if` returned `<no matches>`, while `-if /var/log/audit/audit.log` matched the active event in `/var/log/audit/audit.log`.)
+
+----
+type=PROCTITLE msg=audit(12/03/26 16:24:04.330:635) : proctitle=dd if=/etc/shadow of=/dev/null bs=1 count=1 status=none 
+type=PATH msg=audit(12/03/26 16:24:04.330:635) : item=0 name=/etc/shadow inode=76116 dev=08:01 mode=file,640 ouid=root ogid=shadow rdev=00:00 nametype=NORMAL cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0 
+type=CWD msg=audit(12/03/26 16:24:04.330:635) : cwd=/home/trong 
+type=SYSCALL msg=audit(12/03/26 16:24:04.330:635) : arch=x86_64 syscall=openat success=yes exit=3 a0=AT_FDCWD a1=0x7fffba1f7e94 a2=O_RDONLY a3=0x0 items=1 ppid=1254 pid=1255 auid=trong uid=root gid=root euid=root suid=root fsuid=root egid=root sgid=root fsgid=root tty=(none) ses=6 comm=dd exe=/usr/bin/dd subj=unconfined key=shadow_access 

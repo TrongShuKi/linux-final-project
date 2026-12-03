@@ -1,0 +1,13 @@
+2026-12-02T08:27:19+07:00
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+trong@127.0.0.1: Permission denied (publickey).
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+root@127.0.0.1: Permission denied (publickey).
+active
+enabled
+active
+enabled

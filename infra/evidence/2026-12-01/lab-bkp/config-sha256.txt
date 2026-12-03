@@ -1,0 +1,8 @@
+874e5c9ab833b81d83ed2bcc48594ea4690345c97f0e2690b0b79c9abb67f3c6  /etc/fstab
+07db07bb07e5ac1388707b7c59dabfbce8ad06d5001236248fbf3f93b79c2ed7  /etc/default/ufw
+e8efe17e55e5cae9bb4c06fe66dedeeeaf7c4052b3da4447be23f7a587b781bb  /etc/ssh/sshd_config
+7fd6e9e8f2225fc4feeba275dfed538ba275b6dbf27ba56d8a15735513fcfce2  /etc/ufw/user.rules
+fc06ab56e41da714b836d524190ea764e7828bdd171bac6c494e53ce65dd57c3  /etc/ufw/user6.rules
+cbc8a294f760fbdad1501514d68364b40f78e1b216bcea611b3a8667465c38f5  /etc/ssh/sshd_config.d/50-cloudimg-settings.conf
+474ef6932d6b998ec97b122a9d86af024b988d64c243f3caf01dd9e5ed41618e  /etc/ssh/sshd_config.d/60-cloudimg-settings.conf
+fa5065505f7c19e628a64855d71fbd46e3395c307e2b38f38ddeed6d68200623  /etc/audit/rules.d/lab.rules

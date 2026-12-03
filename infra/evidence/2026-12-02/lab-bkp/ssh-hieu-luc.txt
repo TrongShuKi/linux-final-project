@@ -1,0 +1,21 @@
+public key and sudo verified from fresh connection: lab-bkp 22
+public key and sudo verified from fresh connection: lab-bkp 2222
+2026-12-02T08:26:17+07:00
+port 22
+port 2222
+logingracetime 30
+maxauthtries 3
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+kbdinteractiveauthentication no
+allowusers trong
+allowusers an
+allowusers dat
+allowusers bao
+allowusers hai
+allowusers backup@10.10.0.10
+0.0.0.0:22
+0.0.0.0:2222
+[::]:22
+[::]:2222

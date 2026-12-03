@@ -1,0 +1,89 @@
+# lab-bkp Post-Reboot Verification (2026-12-03)
+Host: lab-bkp (34.87.119.173)
+Port 22 SSH: UP (attempt 3 after reboot)
+Port 2222 SSH: UP (attempt 3 after reboot)
+
+=== uname -r ===
+6.8.0-1074-gcp
+
+=== reboot-required ===
+ls: cannot access '/var/run/reboot-required': No such file or directory
+
+=== uptime ===
+ 16:21:54 up 0 min,  0 users,  load average: 2.76, 0.77, 0.26
+
+=== hostnamectl ===
+ Static hostname: lab-bkp
+       Icon name: computer-vm
+         Chassis: vm
+      Machine ID: 1a656f54d0bf9438219d4e417bd55734
+         Boot ID: 6cb053ca4a0643c7835e43ce35818de8
+  Virtualization: kvm
+Operating System: Ubuntu 22.04.5 LTS
+          Kernel: Linux 6.8.0-1074-gcp
+    Architecture: x86-64
+ Hardware Vendor: Google
+  Hardware Model: Google Compute Engine
+
+=== timedatectl ===
+               Local time: Thu 2026-12-03 16:21:54 +07
+           Universal time: Thu 2026-12-03 09:21:54 UTC
+                 RTC time: Thu 2026-12-03 09:21:54
+                Time zone: Asia/Ho_Chi_Minh (+07, +0700)
+System clock synchronized: yes
+              NTP service: active
+          RTC in local TZ: no
+
+=== swapon --show ===
+NAME      TYPE  SIZE USED PRIO
+/swapfile file 1024M   0B   -2
+
+=== df -h /srv/backup ===
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sdb        9.8G   32K  9.3G   1% /srv/backup
+
+=== ufw status verbose ===
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), disabled (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    Anywhere                   # SSH-22
+2222/tcp                   ALLOW IN    Anywhere                   # SSH-2222
+22/tcp (v6)                ALLOW IN    Anywhere (v6)              # SSH-22
+2222/tcp (v6)              ALLOW IN    Anywhere (v6)              # SSH-2222
+
+=== sshd -T ===
+port 22
+port 2222
+permitrootlogin no
+passwordauthentication no
+x11forwarding no
+allowusers trong
+allowusers an
+allowusers dat
+allowusers bao
+allowusers hai
+allowusers backup@10.10.0.10
+
+=== systemctl is-active auditd fail2ban ssh ===
+active
+active
+active
+
+=== auditctl -l ===
+-w /etc/passwd -p rwa -k passwd_access
+-w /etc/shadow -p rwa -k shadow_access
+
+=== fail2ban-client status sshd ===
+Status for the jail: sshd
+|- Filter
+|  |- Currently failed:	0
+|  |- Total failed:	0
+|  `- File list:	/var/log/auth.log
+`- Actions
+   |- Currently banned:	0
+   |- Total banned:	0
+   `- Banned IP list:	

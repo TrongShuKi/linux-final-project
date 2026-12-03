@@ -1,0 +1,5 @@
+ShellCheck - shell script analysis tool
+version: 0.8.0
+license: GNU General Public License, version 3
+ShellCheck infra exit=0
+harden-ssh help exit=0
