@@ -1,7 +1,5 @@
 # infra/: Hạ tầng, mạng, SSH, firewall, auditd (TV1)
 
-> Đã kiểm tra hai VM ngày 01/12/2026. Xem kết quả theo từng hạng mục trong [checklist TV1](../TV1_MASTER.md).
-
 ## Cấu trúc
 
 ```
@@ -16,21 +14,20 @@ infra/
 │   ├── 03-static-ip.sh    "nâng" IP hiện tại thành IP tĩnh
 │   ├── snapshot.sh        snapshot 4 disk với một nhãn
 │   └── 99-teardown.sh     XÓA tất cả (sau khi nộp bài)
-├── vm/
-│   ├── scripts/           chạy TRÊN VM bằng sudo
-│   │   ├── bootstrap.sh       timezone, hosts, swap, lịch sử lệnh
-│   │   ├── mount-data.sh      ổ data + fstab (UUID, nofail)
-│   │   ├── add_user.sh        user + public key + nhóm labadmin
-│   │   ├── ufw-setup.sh       UFW deny incoming, mở 22/2222 (+80/443)
-│   │   ├── harden-ssh.sh      cài 99-hardening.conf có chống tự khóa
-│   │   └── install-auditd.sh  auditd + luật passwd/shadow
-│   └── etc/                   file cấu hình thật (phản chiếu đường dẫn /etc)
-│       ├── ssh/sshd_config.d/99-hardening.conf
-│       ├── audit/rules.d/lab.rules
-│       ├── audit/optional/lab-rootcmds.rules
-│       ├── sudoers.d/90-labadmin
-│       └── profile.d/lab-history.sh
-└── evidence/              ảnh chụp bằng chứng cho báo cáo (xem README trong đó)
+└── vm/
+    ├── scripts/           chạy TRÊN VM bằng sudo
+    │   ├── bootstrap.sh       timezone, hosts, swap, lịch sử lệnh
+    │   ├── mount-data.sh      ổ data + fstab (UUID, nofail)
+    │   ├── add_user.sh        user + public key + nhóm labadmin
+    │   ├── ufw-setup.sh       UFW deny incoming, mở 22/2222 (+80/443)
+    │   ├── harden-ssh.sh      cài 99-hardening.conf có chống tự khóa
+    │   └── install-auditd.sh  auditd + luật passwd/shadow
+    └── etc/                   file cấu hình thật (phản chiếu đường dẫn /etc)
+        ├── ssh/sshd_config.d/99-hardening.conf
+        ├── audit/rules.d/lab.rules
+        ├── audit/optional/lab-rootcmds.rules
+        ├── sudoers.d/90-labadmin
+        └── profile.d/lab-history.sh
 ```
 
 ## Thứ tự chạy
@@ -82,7 +79,7 @@ Mỗi thành viên có khóa và tài khoản riêng trong labadmin. sudo ghi ho
 
 ### Trạng thái và thiết kế SSH
 
-Lần lấy cấu hình ngày 01/12 cho thấy cả hai máy chấp nhận public key, tắt xác thực bằng mật khẩu, còn cho phép root dùng khóa và chỉ nghe cổng 22. Ngày 02/12, sau bốn snapshot READY, đã áp dụng và kiểm thử các thiết lập dưới đây. [Minh chứng SSH và rsync](evidence/2026-12-02/).
+Lần lấy cấu hình ngày 01/12 cho thấy cả hai máy chấp nhận public key, tắt xác thực bằng mật khẩu, còn cho phép root dùng khóa và chỉ nghe cổng 22. Ngày 02/12, sau bốn snapshot READY, đã áp dụng và kiểm thử các thiết lập dưới đây (SSH hai cổng và rsync nội bộ đạt).
 
 | Thiết lập đã áp dụng | Lý do |
 |---|---|
@@ -92,7 +89,7 @@ Lần lấy cấu hình ngày 01/12 cho thấy cả hai máy chấp nhận publi
 | AllowUsers | Giới hạn cho 5 thành viên. Riêng lab-bkp thêm backup@10.10.0.10 để duy trì sao lưu từ máy web. |
 | MaxAuthTries 3, LoginGraceTime 30 | Giới hạn lượt xác thực trong một kết nối và thời gian chờ xác thực. |
 
-### auditd và minh chứng
+### auditd và kiểm chứng
 
 Hai máy nạp luật theo dõi đọc, ghi và đổi thuộc tính trên /etc/passwd và /etc/shadow. Trong log thử nghiệm, uid=root là quyền thực thi qua sudo và auid=trong là tài khoản đăng nhập ban đầu. Có thể đối chiếu mẫu PATH và SYSCALL bằng các lệnh sau trên từng VM.
 
@@ -104,11 +101,9 @@ sudo ufw status verbose
 sudo sshd -T | grep -E '^(port|allowusers|permitrootlogin|passwordauthentication|maxauthtries|logingracetime) '
 ```
 
-Cấu hình thật của mỗi VM, checksum và kết quả chạy đã lưu trong [thư mục minh chứng ngày 01/12](evidence/2026-12-01/). File ssh-du-kien.txt là đầu ra kiểm tra trên bản sao. File trang-thai-vm.txt ghi trạng thái dịch vụ thật.
-
 ### Lynis trên lab-web
 
-Lynis 3.0.7 ghi Hardening Index 61 trước và 61 sau đợt kiểm tra. Ba khuyến nghị đã hết khi đối chiếu hai lần chạy bằng cùng bộ kiểm tra.
+Lynis 3.0.7 ghi Hardening Index 61 ở đợt kiểm tra đầu (ngày 01/12) và đạt **71/100**, **0 cảnh báo** sau khi cập nhật kernel/gói bảo mật và reboot (ngày 03/12). Ba khuyến nghị đã hết khi đối chiếu hai lần chạy bằng cùng bộ kiểm tra.
 
 | Mã | Thay đổi đã thực hiện | Kiểm lại |
 |---|---|---|
@@ -116,7 +111,7 @@ Lynis 3.0.7 ghi Hardening Index 61 trước và 61 sau đợt kiểm tra. Ba khu
 | PKGS-7370 | Cài debsums để kiểm tra checksum tệp do gói cung cấp | dpkg-query xác nhận phiên bản 3.0.2 |
 | PKGS-7394 | Cài apt-show-versions để tra cứu phiên bản gói | dpkg-query xác nhận phiên bản 0.22.13 |
 
-Đối chiếu điểm và ba mã trong [kết quả Lynis](evidence/2026-12-01/lab-web/lynis.txt). Báo cáo gốc nằm trên lab-web tại /var/log/lynis-tv1-before-20261201.dat và /var/log/lynis-tv1-after-20261201.dat.
+Báo cáo gốc nằm trên lab-web tại `/var/log/lynis-report.dat`, `/var/log/lynis-tv1-before-20261201.dat` và `/var/log/lynis-tv1-after-20261201.dat`.
 
 ### Bước chờ quyền GCP và lịch bảo trì
 

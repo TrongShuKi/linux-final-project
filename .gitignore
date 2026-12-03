@@ -14,3 +14,7 @@ id_ed25519_*
 venv/
 __pycache__/
 *.pyc
+
+# Tài liệu kiểm thử & minh chứng cục bộ (không đưa lên GitHub)
+infra/evidence/
+infra/KIEM_THU_TV1.md

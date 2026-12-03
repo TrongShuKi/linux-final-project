@@ -1,4 +1,0 @@
-LABEL=cloudimg-rootfs	/	 ext4	discard,errors=remount-ro	0 1
-LABEL=UEFI	/boot/efi	vfat	umask=0077	0 1
-/swapfile none swap sw 0 0
-UUID=99a53438-fb70-420c-a50e-1a30480d6bcb /srv/data ext4 defaults,nofail 0 2
