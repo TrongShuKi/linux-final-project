@@ -85,6 +85,7 @@ run_service_check() {
 
 rollback_snapshot() {
     ACTIVE_SNAP_DIR=""
+    ACTIVE_SNAP_DIR=""
     local snap_dir="$1"
     write_log "WARN" "Kích hoạt rollback từ snapshot: $snap_dir"
     if [[ -z "$snap_dir" || ! -d "$snap_dir" ]]; then
